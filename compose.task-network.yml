@@ -1,9 +1,0 @@
-services:
-  task-service:
-    environment:
-      USER_GRPC_ADDR: user-service:9091
-
-volumes:
-  tasks-data:
-    name: !reset null
-    external: false

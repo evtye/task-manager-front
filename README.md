@@ -2,12 +2,19 @@
 
 Учебный веб-интерфейс для управления пользователями и задачами. Требования и порядок реализации описаны в [ТЗ](../user-service/ТЗ.md) и [плане](../user-service/PLAN.md#этап-3-frontend).
 
-## Запуск стенда
+## Запуск
 
-Каталоги `task-manager-front`, `user-service` и `task-service` должны лежать рядом. Нужен Docker Compose 2.24.4 или новее.
+Из каталога `task-manager-front` запустите контейнер фронтенда:
 
 ```sh
 docker compose up --build -d --wait
+```
+
+User Service и Task Service запускаются командами Compose из своих каталогов. Если проекты лежат рядом, выполните:
+
+```sh
+(cd ../user-service && docker compose up --build -d --wait)
+(cd ../task-service && docker compose up --build -d --wait)
 ```
 
 Откройте [Task Manager](http://localhost:3000). При первом открытии приложение выбирает первого активного пользователя по ID. Чтобы проверить другой набор прав, смените пользователя в шапке.
@@ -21,16 +28,16 @@ docker compose up --build -d --wait
 | Users PostgreSQL | `127.0.0.1:5433` |
 | Tasks PostgreSQL | `127.0.0.1:5434` |
 
-Если порты заняты отдельными Compose-проектами бэкендов, скопируйте `.env.example` в `.env` и задайте свободные порты. При смене порта фронтенда обновите `CORS_ORIGINS`. Compose подставляет HTTP-порты API в адреса браузера при сборке. Для отдельных адресов можно задать `VITE_USERS_API_URL` и `VITE_TASKS_API_URL` без суффикса `/api/v1`.
+Чтобы изменить порт фронтенда или адреса API, скопируйте `.env.example` в `.env`. Если бэкенды слушают на других локальных портах, укажите их в `USERS_HTTP_PORT` и `TASKS_HTTP_PORT` и пересоберите фронтенд. Для удалённых API задайте `VITE_USERS_API_URL` и `VITE_TASKS_API_URL` без суффикса `/api/v1`. При смене адреса фронтенда обновите `CORS_ORIGINS` в обоих бэкендах.
 
-Браузер обращается напрямую к двум REST API. В DevTools → Network доступны URL, JSON, статус ответа, `X-User-ID` для операций записи и возвращённый `X-Request-ID`. Внутри Compose Task Service вызывает User Service по адресу `user-service:9091`.
+Браузер обращается напрямую к двум REST API. В DevTools → Network доступны URL, JSON, статус ответа, `X-User-ID` для операций записи и возвращённый `X-Request-ID`. gRPC-адрес User Service задаётся в [конфигурации Task Service](../task-service/README.md#проверка-пользователей-через-grpc).
 
 ```sh
-docker compose logs -f frontend user-service task-service
+docker compose logs -f frontend
 docker compose down
 ```
 
-У стенда собственные тома PostgreSQL. Обычная остановка сохраняет данные.
+Если прежний Compose фронтенда уже запускал бэкенды, один раз выполните `docker compose down --remove-orphans` в каталоге фронтенда, прежде чем запускать сервисы отдельно. Эта команда останавливает старые контейнеры этого Compose-проекта и сохраняет тома PostgreSQL.
 
 ## Разработка
 
@@ -47,7 +54,7 @@ Vite слушает порт 3000. Для работы с отдельно за�
 
 ## Приёмка F01–F05
 
-Проверено 27.11.2026. Прошли `npm ci`, `npm test -- --run` (12 тестов), `npm run build` и `docker compose up --build -d --wait`. Все пять контейнеров достигли состояния healthy. В изолированном проекте для REST API использовались свободные порты 18081 и 18082.
+Проверено 27.11.2026 на изолированном стенде с обоими бэкендами. Прошли `npm ci`, `npm test -- --run` (12 тестов) и `npm run build`. Для REST API использовались порты 18081 и 18082.
 
 | Задача | Проверено в Chromium с реальными API |
 | --- | --- |
