@@ -1,0 +1,22 @@
+name: task-manager
+
+include:
+  - ../user-service/docker-compose.yml
+  - path:
+      - ../task-service/docker-compose.yml
+      - compose.task-network.yml
+
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        VITE_USERS_API_URL: ${VITE_USERS_API_URL:-http://localhost:${USERS_HTTP_PORT:-8081}}
+        VITE_TASKS_API_URL: ${VITE_TASKS_API_URL:-http://localhost:${TASKS_HTTP_PORT:-8082}}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      task-service:
+        condition: service_healthy
